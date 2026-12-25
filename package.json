@@ -112,7 +112,7 @@
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
     "@cloudflare/workers-types": "^5.20260810.1",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.66.1",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^25.9.3",
     "@vitest/coverage-v8": "^4.1.10",
