@@ -20,6 +20,8 @@ import { registerMcp } from "./mcpHttp.ts";
 import { postToMarkdown } from "./postMarkdown.ts";
 import {
   escapeHtml,
+  documentCsp,
+  renderHtmlDocument,
   renderHtmlPage,
   renderMermaidPage,
   renderSandboxedPart,
@@ -1601,7 +1603,8 @@ export function createApp({
     // and it forces the same opaque-origin sandbox on a direct navigation:
     // allow-scripts so the bridge still runs, but no allow-same-origin, so agent
     // code can never touch the workspace origin. Mirrors the iframe's sandbox flags.
-    c.header("Content-Security-Policy", "sandbox allow-scripts");
+    // Set below, once the origin is known: a complete document needs its whole
+    // policy in this header.
     // Theme: an explicit ?theme= (the viewer keys iframe srcs by it so a switch
     // reloads the frame) wins; otherwise the persisted workspace theme; else default.
     const themeId = c.req.query("theme") ?? (await store.getSetting("theme")) ?? DEFAULT_THEME_ID;
@@ -1612,6 +1615,8 @@ export function createApp({
     const modeParam = c.req.query("mode");
     const mode = modeParam === "light" || modeParam === "dark" ? modeParam : undefined;
     const origin = new URL(c.req.url).origin;
+    const isDocument = surface.kind === "html" && surface.document === true;
+    c.header("Content-Security-Policy", isDocument ? documentCsp(origin) : "sandbox allow-scripts");
 
     // Cache the finished document. The key pins everything the output depends
     // on; the resolved `version` makes it immutable, so a hit is always correct.
@@ -1624,6 +1629,7 @@ export function createApp({
 
     const doc = await cachedRender(cacheKey, async () => {
       if (surface.kind === "html") {
+        if (isDocument) return renderHtmlDocument(surface.html);
         return renderHtmlPage({
           title,
           html: surface.html,

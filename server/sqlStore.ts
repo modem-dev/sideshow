@@ -38,7 +38,7 @@ export class SqlStore implements Store {
   // historical version of any post). Built lazily and maintained incrementally
   // — createPost/updatePost add to it, removes invalidate it — so isAssetReferenced
   // (hit on every /a/:id miss) and putAsset's eviction scan no longer re-parse
-  // every post's surfaces+history JSON on each call. Stays correct because post
+  // every post's and version's surfaces JSON on each call. Stays correct because post
   // history is append-only: a surface only ever moves INTO history, so an asset
   // id once referenced stays referenced until the whole post (and its history)
   // is deleted — at which point we invalidate and recompute from scratch.
@@ -75,6 +75,11 @@ export class SqlStore implements Store {
         label TEXT NOT NULL, detail TEXT, ts TEXT,
         PRIMARY KEY (sessionId, seq)
       );
+      CREATE TABLE IF NOT EXISTS post_versions (
+        postId TEXT NOT NULL, version INTEGER NOT NULL, title TEXT NOT NULL,
+        surfaces TEXT NOT NULL, at TEXT NOT NULL,
+        PRIMARY KEY (postId, version)
+      );
     `);
     // Workspaces created before agentSeq existed need the column added; SQLite
     // has no ADD COLUMN IF NOT EXISTS, so probe and patch.
@@ -89,6 +94,7 @@ export class SqlStore implements Store {
     this.migrateToSurfaces();
     this.migrateToPosts();
     this.migrateSurfaceIds();
+    this.migrateHistoryToVersions();
     this.createIndexes();
   }
 
@@ -229,6 +235,60 @@ export class SqlStore implements Store {
     );
   }
 
+  // Earlier versions used to live in one JSON array in posts.history. A row has a
+  // size ceiling on a Durable Object, and up to HISTORY_LIMIT copies of a large
+  // document would hit it, so each version is its own post_versions row. The old
+  // column stays, always '[]': a deploy rolled back to older code still runs, and
+  // whatever that code writes there is lifted on the next boot. Reads one post at
+  // a time so a large workspace never has every history in memory; insert before
+  // clear, so an interrupted run just repeats.
+  private migrateHistoryToVersions() {
+    for (const { id } of this.sql.exec("SELECT id FROM posts WHERE history != '[]'").toArray()) {
+      const row = this.sql.exec("SELECT history FROM posts WHERE id = ?", id).one();
+      for (const v of JSON.parse(row.history as string) as PostVersion[]) {
+        this.insertVersion(id as string, v);
+      }
+      this.sql.exec("UPDATE posts SET history = '[]' WHERE id = ?", id);
+    }
+  }
+
+  // A version's content never changes, so re-inserting one is a no-op.
+  private insertVersion(postId: string, v: PostVersion) {
+    this.sql.exec(
+      "INSERT OR IGNORE INTO post_versions (postId, version, title, surfaces, at) VALUES (?, ?, ?, ?, ?)",
+      postId,
+      v.version,
+      v.title,
+      JSON.stringify(v.surfaces),
+      v.at,
+    );
+  }
+
+  // Attach each post's earlier versions, oldest first, in one query for the whole
+  // page of rows. The version bound hides the row updatePost writes just ahead of
+  // the update it belongs to.
+  private rowsToPosts(rows: Record<string, SqlStorageValue>[]): Post[] {
+    const posts = new Map(rows.map((r) => [r.id as string, this.rowToPost(r)]));
+    const revised = [...posts.values()].filter((p) => p.version > 1).map((p) => p.id);
+    if (revised.length > 0) {
+      const versions = this.sql.exec(
+        "SELECT * FROM post_versions WHERE postId IN (SELECT value FROM json_each(?)) ORDER BY postId, version",
+        JSON.stringify(revised),
+      );
+      for (const r of versions.toArray()) {
+        const post = posts.get(r.postId as string)!;
+        if ((r.version as number) >= post.version) continue;
+        post.history.push({
+          version: r.version as number,
+          title: r.title as string,
+          surfaces: JSON.parse(r.surfaces as string) as Surface[],
+          at: r.at as string,
+        });
+      }
+    }
+    return [...posts.values()];
+  }
+
   private rowToSession(r: Record<string, SqlStorageValue>): Session {
     return {
       id: r.id as string,
@@ -250,7 +310,7 @@ export class SqlStore implements Store {
       createdAt: r.createdAt as string,
       updatedAt: r.updatedAt as string,
       version: r.version as number,
-      history: JSON.parse(r.history as string) as PostVersion[],
+      history: [],
     };
   }
 
@@ -341,6 +401,10 @@ export class SqlStore implements Store {
   async removeSession(id: string) {
     if (!(await this.getSession(id))) return false;
     this.sql.exec("DELETE FROM comments WHERE sessionId = ?", id);
+    this.sql.exec(
+      "DELETE FROM post_versions WHERE postId IN (SELECT id FROM posts WHERE sessionId = ?)",
+      id,
+    );
     this.sql.exec("DELETE FROM posts WHERE sessionId = ?", id);
     this.sql.exec("DELETE FROM trace_steps WHERE sessionId = ?", id);
     // Posts are gone, so referencedAssetIds now reflects survivors only:
@@ -397,7 +461,7 @@ export class SqlStore implements Store {
         : this.sql
             .exec("SELECT * FROM posts WHERE sessionId = ? ORDER BY createdAt ASC", sessionId)
             .toArray();
-    return rows.map((r) => this.rowToPost(r));
+    return this.rowsToPosts(rows);
   }
 
   async countPostsBySession() {
@@ -417,12 +481,12 @@ export class SqlStore implements Store {
     const rows = this.sql
       .exec("SELECT * FROM posts ORDER BY updatedAt DESC, rowid DESC LIMIT ?", limit)
       .toArray();
-    return rows.map((r) => this.rowToPost(r));
+    return this.rowsToPosts(rows);
   }
 
   async getPost(id: string) {
     const rows = this.sql.exec("SELECT * FROM posts WHERE id = ?", id).toArray();
-    return rows.length > 0 ? this.rowToPost(rows[0]) : null;
+    return this.rowsToPosts(rows)[0] ?? null;
   }
 
   async createPost(input: CreatePostInput) {
@@ -463,34 +527,38 @@ export class SqlStore implements Store {
       const post = await this.getPost(id);
       if (!post) return null;
       const expectedVersion = post.version;
-      const history = [
-        ...post.history,
-        {
-          version: post.version,
-          title: post.title,
-          surfaces: post.surfaces,
-          at: post.updatedAt,
-        },
-      ];
-      if (history.length > HISTORY_LIMIT) history.shift();
+      const outgoing: PostVersion = {
+        version: post.version,
+        title: post.title,
+        surfaces: post.surfaces,
+        at: post.updatedAt,
+      };
+      const history = [...post.history, outgoing].slice(-HISTORY_LIMIT);
       const title =
         patch.title !== undefined ? stripNul(patch.title).trim() || post.title : post.title;
       const surfaces =
         patch.surfaces !== undefined ? normalizeSurfaceIds(patch.surfaces) : post.surfaces;
       const version = post.version + 1;
       const updatedAt = new Date().toISOString();
+      // Save the outgoing version first: a crash between the two statements then
+      // leaves a harmless extra row instead of losing the version.
+      this.insertVersion(id, outgoing);
       this.sql.exec(
-        "UPDATE posts SET title = ?, surfaces = ?, updatedAt = ?, version = ?, history = ? WHERE id = ? AND version = ?",
+        "UPDATE posts SET title = ?, surfaces = ?, updatedAt = ?, version = ? WHERE id = ? AND version = ?",
         title,
         JSON.stringify(surfaces),
         updatedAt,
         version,
-        JSON.stringify(history),
         id,
         expectedVersion,
       );
       const affected = this.sql.exec("SELECT changes() AS n").one().n as number;
       if (affected > 0) {
+        this.sql.exec(
+          "DELETE FROM post_versions WHERE postId = ? AND version < ?",
+          id,
+          history[0].version,
+        );
         this.touch(post.sessionId);
         if (patch.surfaces !== undefined) this.addAssetRefs(patch.surfaces);
         return { ...post, title, surfaces, version, updatedAt, history };
@@ -503,6 +571,7 @@ export class SqlStore implements Store {
   async removePost(id: string) {
     if (!(await this.getPost(id))) return false;
     this.sql.exec("DELETE FROM comments WHERE postId = ?", id);
+    this.sql.exec("DELETE FROM post_versions WHERE postId = ?", id);
     this.sql.exec("DELETE FROM posts WHERE id = ?", id);
     this.invalidateAssetRefs();
     return true;
@@ -616,10 +685,9 @@ export class SqlStore implements Store {
   private referencedAssetIds(): Set<string> {
     if (this.assetRefCache) return this.assetRefCache;
     const out = new Set<string>();
-    for (const r of this.sql.exec("SELECT surfaces, history FROM posts").toArray()) {
-      collectAssetIds(JSON.parse(r.surfaces as string) as Surface[], out);
-      for (const h of JSON.parse(r.history as string) as PostVersion[]) {
-        collectAssetIds(h.surfaces, out);
+    for (const table of ["posts", "post_versions"]) {
+      for (const r of this.sql.exec(`SELECT surfaces FROM ${table}`).toArray()) {
+        collectAssetIds(JSON.parse(r.surfaces as string) as Surface[], out);
       }
     }
     this.assetRefCache = out;
@@ -761,10 +829,11 @@ export class SqlStore implements Store {
           post.createdAt,
           post.updatedAt,
           post.version,
-          JSON.stringify(
-            post.history.map((h) => ({ ...h, surfaces: normalizeSurfaceIds(h.surfaces) })),
-          ),
+          "[]",
         );
+        for (const h of post.history) {
+          this.insertVersion(post.id, { ...h, surfaces: normalizeSurfaceIds(h.surfaces) });
+        }
       }
       for (const c of snapshot.comments) {
         this.sql.exec(

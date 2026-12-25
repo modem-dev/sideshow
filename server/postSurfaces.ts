@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isKnownKit, KIT_IDS } from "./kits.ts";
-import { isSurfaceKind, type Surface, type SurfaceKind } from "./types.ts";
+import { isHtmlDocument, isSurfaceKind, type Surface, type SurfaceKind } from "./types.ts";
 
 /** Holds parsed surfaces and any validation issues found at the HTTP/MCP boundary. */
 export interface SurfaceParseResult {
@@ -108,11 +108,26 @@ const filteredArray = <T>(schema: z.ZodType<T, any>) =>
 const strictKitId = z.string().refine(isKnownKit, {
   error: (issue) => `unknown kit "${issue.input}" — known: ${KIT_IDS.join(", ")}`,
 });
-const strictHtmlSurface = z.object({
-  kind: z.literal("html"),
-  html: requiredString("html"),
-  kits: z.array(strictKitId).optional(),
-});
+// A complete HTML document is flagged as it is written, on every tier, so agents
+// just send the file. An explicit `document` wins. Asking for kits means the agent
+// wants sideshow's wrapper, so it opts out of detection.
+const withDocumentFlag = <T extends { html: string; kits?: string[]; document?: boolean }>(
+  surface: T,
+): T =>
+  surface.document === undefined && !surface.kits?.length && isHtmlDocument(surface.html)
+    ? { ...surface, document: true }
+    : surface;
+const strictHtmlSurface = z
+  .object({
+    kind: z.literal("html"),
+    html: requiredString("html"),
+    kits: z.array(strictKitId).optional(),
+    document: z.boolean().optional(),
+  })
+  .refine((p) => !(p.document && p.kits?.length), {
+    message: "kits do not apply to a complete HTML document; drop kits or document",
+  })
+  .transform(withDocumentFlag);
 // Loose mode keeps only known kit ids and omits the field entirely when none
 // remain — so a junk `kits` never lingers as an empty or undefined key.
 const looseHtmlSurface = z
@@ -120,10 +135,17 @@ const looseHtmlSurface = z
     kind: z.literal("html"),
     html: requiredString("html"),
     kits: z.unknown().optional(),
+    document: z.unknown().optional(),
   })
   .transform((p) => {
-    const kits = Array.isArray(p.kits) ? p.kits.filter(isKnownKit) : [];
-    return { kind: "html" as const, html: p.html, ...(kits.length > 0 ? { kits } : {}) };
+    const document = typeof p.document === "boolean" ? p.document : undefined;
+    const kits = Array.isArray(p.kits) && !document ? p.kits.filter(isKnownKit) : [];
+    return withDocumentFlag({
+      kind: "html" as const,
+      html: p.html,
+      ...(kits.length > 0 ? { kits } : {}),
+      ...(document !== undefined ? { document } : {}),
+    });
   });
 
 const strictMarkdownSurface = z.object({
