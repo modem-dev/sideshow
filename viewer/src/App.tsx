@@ -18,6 +18,7 @@ import {
   Card,
   cardForPost,
   frameForSource,
+  requestFrameFullscreen,
   scrollToFrameOffset,
 } from "./Card.tsx";
 import { ConnectInstructions } from "./Connect.tsx";
@@ -508,10 +509,12 @@ async function onBridgeMessage(ev: MessageEvent) {
     __sideshow?: boolean;
     type?: string;
     height?: number;
+    scroll?: unknown;
     top?: unknown;
     text?: unknown;
     url?: string;
     key?: string;
+    on?: unknown;
   } | null;
   if (!d || !d.__sideshow) return;
   const fromHomePreview = isHomePreviewFrame(ev.source);
@@ -530,11 +533,18 @@ async function onBridgeMessage(ev: MessageEvent) {
     void selectAdjacent(d.key === "ArrowUp" ? -1 : 1);
     return;
   }
+  if (d.type === "fullscreen") {
+    // A surface's content called requestFullscreen()/exitFullscreen(); the
+    // owning Card resolves the frame (registered card frames only) and gates
+    // entry on a user gesture.
+    requestFrameFullscreen(ev.source, d.on === true);
+    return;
+  }
   // Resolve the source post + iframe by contentWindow — a post may own
   // several html-surface iframes, so resize must target the exact one.
   const src = frameForSource(ev.source);
   if (d.type === "resize") {
-    if (src) applyFrameHeight(src.iframe, d.height);
+    if (src) applyFrameHeight(src.iframe, d.height, d.scroll === true);
     else resizeHomeFrame(ev.source, d.height);
   } else if (d.type === "scroll-to") {
     if (src) scrollToFrameOffset(src.iframe, d.top);

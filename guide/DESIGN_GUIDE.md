@@ -110,9 +110,9 @@ card first:
   the diagram. Use `<br/>` in labels when a name needs wrapping.
 - Use `subgraph` blocks to group layers vertically rather than stretching one
   row across the screen.
-- If a diagram still needs to be wide, it is okay: the viewer offers a fullscreen
-  control on Mermaid surfaces, but the inline card should remain legible enough
-  to preview.
+- If a diagram still needs to be wide, it is okay: the viewer offers an expand
+  control on every sandboxed surface (Mermaid included), but the inline card
+  should remain legible enough to preview.
 
 Prefer this shape:
 
@@ -277,9 +277,11 @@ with `<!doctype html>` and sideshow serves it as written.
 - Your document owns its look. The theme variables, the built-in kit, and `kits`
   below are not added, so bring your own styles and handle dark mode yourself with
   `prefers-color-scheme`.
-- It scrolls inside its own frame, so `position: sticky` and `fixed`, `100vh`
-  sections, and in-page `#links` work, and there is no height limit. The sizing
-  rules above don't apply.
+- The card grows or shrinks to fit your page, and in-page `#links` work. A page
+  laid out from the window height (a `100vh` hero with more below it) or taller
+  than 20,000px gets a fixed-height frame that scrolls instead.
+- In a fitted card the page itself doesn't scroll, so `position: sticky` and
+  `fixed` elements only float once the user expands it.
 - The sandbox and CDN allowlist are the same, and so are `sendPrompt`, `openLink`,
   and `copyToClipboard`. Keep the page in one file: inline the CSS and JS, and
   upload images (see Uploads).
@@ -343,8 +345,8 @@ theme tokens, so kit output re-themes with the workspace.
   generic primitives.
 - **`slides`** — author a `.deck` with `.slide` children; the kit cross-fades one
   at a time (grid-stacked in normal flow, so the frame always sizes to the tallest
-  slide) and injects prev/dots/counter/next controls. Arrow keys and PageUp/Down
-  navigate.
+  slide) and injects prev/dots/counter/next controls plus a fullscreen button.
+  Arrow keys and PageUp/Down navigate.
 
 ```sh
 sideshow publish board.html --kit issues       # CLI (repeatable: --kit a --kit b)
@@ -394,6 +396,29 @@ Two globals are injected into every html surface:
   Use it for "explore X" affordances the user can then relay to you deliberately.
 - `openLink(url)` — asks the user to confirm opening an external link.
   Plain `<a href>` clicks are routed through this automatically.
+
+### Fullscreen
+
+Every sandboxed surface gets an expand button in the viewer, so you never need
+to build one just to make something bigger. For content that wants its own
+control — a presentation, a canvas, a dense chart — use the **standard
+Fullscreen API**, from a click or key handler:
+
+```html
+<button onclick="document.getElementById('stage').requestFullscreen()">Fullscreen</button>
+```
+
+- `el.requestFullscreen()`, `document.exitFullscreen()`, `document.fullscreenElement`,
+  and the `fullscreenchange` event all work. The viewer expands your surface in
+  place (real fullscreen where the browser allows it), so state — the current
+  slide, form input, a running animation — is kept.
+- It must be triggered by a user gesture; an unprompted request is rejected.
+- `:fullscreen` does **not** match inside the viewer. The fullscreen element
+  carries `[data-sideshow-fullscreen]` and is stretched over the whole frame for
+  you; style the fullscreen look with that attribute (add `:fullscreen` too if
+  the post may be opened by direct link).
+- Size the fullscreen layout from the viewport (`vw`/`vh`, `clamp()`), not the
+  720px card column.
 
 ## Style
 
