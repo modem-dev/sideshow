@@ -152,6 +152,9 @@ export function scrollToFrameOffset(iframe: HTMLIFrameElement, top: unknown): vo
   marker.className = "surface-scroll-target";
   marker.style.top = `${Math.min(Math.max(top, 0), iframe.offsetHeight)}px`;
   iframe.parentElement?.append(marker);
+  // Clear the sticky session header, which is several rows tall on a phone.
+  const head = root().querySelector(".session-head")?.getBoundingClientRect().height ?? 0;
+  marker.style.scrollMarginTop = `${head + 16}px`;
   marker.scrollIntoView({ block: "start" });
   marker.remove();
 }
@@ -523,6 +526,11 @@ export function Card(props: { post: Post | ViewerPost; standalone?: boolean }) {
     onCleanup(() => observer.disconnect());
   });
 
+  // A document paints right up to its corner, often with a menu there, so a card
+  // holding just one keeps the expand button in its header and off the page.
+  const expandsFromHead = () =>
+    props.post.surfaces.length === 1 && frameClass(props.post.surfaces[0]) === "docframe";
+
   const versionRange = (latest: number) => {
     const versionCount =
       "versionCount" in props.post ? props.post.versionCount : props.post.history.length + 1;
@@ -573,6 +581,17 @@ export function Card(props: { post: Post | ViewerPost; standalone?: boolean }) {
           </span>
           <span class="sp"></span>
           <span class="card-meta">{relTime(props.post.updatedAt)}</span>
+        </Show>
+        <Show when={expandsFromHead()}>
+          <button
+            class="act icon"
+            type="button"
+            title="Expand"
+            aria-label="Expand this surface"
+            onClick={(e) => openExpanded(0, e.currentTarget)}
+          >
+            <MaximizeIcon />
+          </button>
         </Show>
       </div>
       {/* Surfaces render in order, dispatched by kind. Each kind is an explicit
@@ -696,7 +715,7 @@ export function Card(props: { post: Post | ViewerPost; standalone?: boolean }) {
                     <JsonSurface surface={surface as JsonSurfaceData} />
                   </Match>
                 </Switch>
-                <Show when={isSandboxedSurfaceKind(surface.kind)}>
+                <Show when={isSandboxedSurfaceKind(surface.kind) && !expandsFromHead()}>
                   <button
                     class="surface-fullscreen"
                     type="button"

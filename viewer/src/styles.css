@@ -930,6 +930,12 @@ select.vbadge {
 .surface-shell:focus-within .surface-fullscreen {
   opacity: 1;
 }
+/* Touch has no hover to reveal it with. */
+@media (hover: none) {
+  .surface-fullscreen {
+    opacity: 1;
+  }
+}
 .surface-fullscreen:hover,
 .surface-fullscreen:focus-visible {
   color: var(--text);
@@ -1200,7 +1206,6 @@ iframe.docframe {
 /* Momentary scroll anchor for in-page links (scrollToFrameOffset). */
 .surface-scroll-target {
   position: absolute;
-  scroll-margin-top: 16px;
 }
 /* An expanded surface: the shell itself leaves the feed and fills the viewer
    window (a dialog over a dimming backdrop), or — `.native` — is the browser's

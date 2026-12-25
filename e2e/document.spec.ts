@@ -42,6 +42,23 @@ test("a tall document's card grows to fit it, and in-page links scroll the page"
   expect(page.context().pages()).toHaveLength(1);
 });
 
+test("an in-page link clears the sticky header on a phone-sized window", async ({
+  page,
+  server,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const { frame, doc } = await open(
+    page,
+    server.url,
+    DOC.replace("</h2>", '</h2><div style="height:900px"></div>'),
+  );
+  await expect.poll(() => boxHeight(frame)).toBeGreaterThan(6900);
+  await doc.getByText("Jump").click();
+  await expect(doc.locator("#end")).toBeInViewport();
+  const head = (await page.locator(".session-head").boundingBox())!;
+  expect((await doc.locator("#end").boundingBox())!.y).toBeGreaterThanOrEqual(head.y + head.height);
+});
+
 test("a short document's card shrinks to fit it, margins included", async ({ page, server }) => {
   const { frame } = await open(
     page,
@@ -128,7 +145,6 @@ test("a document expands to fill the viewer, scrolls there, and returns to its f
   const { frame, doc } = await open(page, server.url, DOC);
   await expect.poll(() => boxHeight(frame)).toBeGreaterThan(6000);
   const fitted = await boxHeight(frame);
-  await page.locator(".surface-shell").hover({ position: { x: 100, y: 100 } });
   await page.getByRole("button", { name: "Expand this surface" }).click();
   await expect.poll(() => boxHeight(frame)).toBeLessThan(page.viewportSize()!.height);
   await doc.getByText("Jump").click();
