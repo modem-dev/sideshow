@@ -53,6 +53,9 @@ test("an in-page link clears the sticky header on a phone-sized window", async (
     DOC.replace("</h2>", '</h2><div style="height:900px"></div>'),
   );
   await expect.poll(() => boxHeight(frame)).toBeGreaterThan(6900);
+  const title = (await page.locator(".card:not(#whatsNew) .card-title").boundingBox())!;
+  const expand = (await page.getByRole("button", { name: "Expand this surface" }).boundingBox())!;
+  expect(expand.y).toBeLessThan(title.y + title.height); // beside the title, not on its own row
   await doc.getByText("Jump").click();
   await expect(doc.locator("#end")).toBeInViewport();
   const head = (await page.locator(".session-head").boundingBox())!;

@@ -2403,6 +2403,15 @@ iframe.docframe {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .card-title:has(~ .act) {
+    grid-column: 1;
+  }
+  .card-head .act.icon {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin: -5px;
+    padding: 9px;
+  }
   .card-head .sp {
     display: none;
   }
