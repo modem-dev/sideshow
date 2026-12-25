@@ -850,7 +850,7 @@
       "name": "markdown/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11256
+      "value": 10943
     },
     {
       "suite": "render",
@@ -874,7 +874,7 @@
       "name": "markdown/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 88120
+      "value": 73158
     },
     {
       "suite": "render",
@@ -898,7 +898,7 @@
       "name": "code/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 34826
+      "value": 27320
     },
     {
       "suite": "render",
@@ -922,7 +922,7 @@
       "name": "code/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 769132
+      "value": 542617
     },
     {
       "suite": "render",
@@ -946,7 +946,7 @@
       "name": "terminal/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11164
+      "value": 11733
     },
     {
       "suite": "render",
@@ -970,7 +970,7 @@
       "name": "terminal/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 232521
+      "value": 233090
     },
     {
       "suite": "render",
@@ -994,7 +994,7 @@
       "name": "diff/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 61778
+      "value": 62347
     },
     {
       "suite": "render",
@@ -1018,7 +1018,7 @@
       "name": "diff/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 925798
+      "value": 926367
     },
     {
       "suite": "render",
@@ -1042,7 +1042,7 @@
       "name": "html/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11064
+      "value": 11633
     },
     {
       "suite": "render",
@@ -1066,7 +1066,7 @@
       "name": "html/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 47329
+      "value": 47898
     },
     {
       "suite": "render",
@@ -1090,7 +1090,7 @@
       "name": "mermaid/small document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 9147
+      "value": 9716
     },
     {
       "suite": "render",
@@ -1114,7 +1114,7 @@
       "name": "mermaid/large document",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 13086
+      "value": 13655
     },
     {
       "suite": "render",
@@ -1456,7 +1456,7 @@
       "name": "GET /s/:id html bytes",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11052
+      "value": 11621
     },
     {
       "suite": "api",
@@ -1480,7 +1480,7 @@
       "name": "GET /s/:id markdown bytes",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11246
+      "value": 10933
     },
     {
       "suite": "api",
@@ -1504,7 +1504,7 @@
       "name": "GET /s/:id code bytes",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 34798
+      "value": 27292
     },
     {
       "suite": "api",
@@ -1528,7 +1528,7 @@
       "name": "GET /s/:id diff bytes",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 61579
+      "value": 62148
     },
     {
       "suite": "api",
@@ -1552,7 +1552,7 @@
       "name": "GET /s/:id terminal bytes",
       "kind": "bytes",
       "unit": "bytes",
-      "value": 11148
+      "value": 11717
     },
     {
       "suite": "api",

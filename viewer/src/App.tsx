@@ -13,7 +13,13 @@ import {
   type SessionRow,
 } from "./api.ts";
 import { host, isShadow, navHostEl, root, SLOTS } from "./host.ts";
-import { applyFrameHeight, Card, cardForPost, frameForSource } from "./Card.tsx";
+import {
+  applyFrameHeight,
+  Card,
+  cardForPost,
+  frameForSource,
+  scrollToFrameOffset,
+} from "./Card.tsx";
 import { ConnectInstructions } from "./Connect.tsx";
 import { HomeView, isHomePreviewFrame, resizeHomeFrame } from "./Home.tsx";
 import { renderNotes } from "./notes.ts";
@@ -502,6 +508,7 @@ async function onBridgeMessage(ev: MessageEvent) {
     __sideshow?: boolean;
     type?: string;
     height?: number;
+    top?: unknown;
     text?: unknown;
     url?: string;
     key?: string;
@@ -529,6 +536,8 @@ async function onBridgeMessage(ev: MessageEvent) {
   if (d.type === "resize") {
     if (src) applyFrameHeight(src.iframe, d.height);
     else resizeHomeFrame(ev.source, d.height);
+  } else if (d.type === "scroll-to") {
+    if (src) scrollToFrameOffset(src.iframe, d.top);
   } else if (d.type === "send-prompt" && src) {
     if (isReadonly()) return;
     // sendPrompt is post-originated: a script inside the sandbox can fire it

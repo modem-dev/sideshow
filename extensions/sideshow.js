@@ -35,7 +35,8 @@ const partSchema = {
     },
     html: {
       type: "string",
-      description: "html part: body fragment only (no doctype/html/head/body)",
+      description:
+        "html part: body fragment, or a complete document starting with <!doctype html>, which is served as written with its own styles",
     },
     markdown: { type: "string", description: "markdown part: prose rendered by the viewer" },
     mermaid: {

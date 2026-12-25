@@ -22,7 +22,7 @@ const field = {
   agent: "Agent name for a new session",
   postId: "Post id returned by publish_post",
   target: "Surface id or 0-based index",
-  html: "HTML body fragment; no doctype/html/head/body",
+  html: "HTML body fragment, or a complete document starting with <!doctype html>, which is served as written with its own styles",
   kits: `Optional HTML bundles (${KIT_IDS.join("|")}); get_design_guide documents their classes`,
   markdown: "Markdown prose; raw HTML is escaped",
   mermaid: "Mermaid diagram source; viewer themes it, so do not set colors",

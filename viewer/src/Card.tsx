@@ -22,7 +22,11 @@ import {
   type TraceSurface as TraceSurfaceData,
   type ViewerPost,
 } from "./api.ts";
-import { isSandboxedSurfaceKind, SURFACE_FRAME_CLASSES } from "../../server/types.ts";
+import {
+  isSandboxedSurfaceKind,
+  SURFACE_FRAME_CLASSES,
+  type SurfaceKind,
+} from "../../server/types.ts";
 import { CommentIcon, MaximizeIcon, PinIcon, TrashIcon } from "./icons.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 import { root } from "./host.ts";
@@ -88,8 +92,32 @@ const MIN_FRAME_H = 24;
 const MAX_FRAME_H = 4000;
 const RECENT_UPDATE_MS = 2 * 60 * 1000;
 export function applyFrameHeight(iframe: HTMLIFrameElement, reportedHeight: unknown): void {
+  // A complete document scrolls inside a frame sized by CSS (.docframe). Growing
+  // the frame to fit would cut long documents off at MAX_FRAME_H and make every
+  // `100vh` section as tall as the whole document.
+  if (iframe.classList.contains("docframe")) return;
   iframe.style.height = Math.min(Math.max(Number(reportedHeight), MIN_FRAME_H), MAX_FRAME_H) + "px";
 }
+
+// Follow an in-page link the bridge reported: bring `top` (px inside the frame)
+// into view. The browser won't scroll us for a cross-origin frame. Only while the
+// frame has focus, which clicking the link gives it, so a surface's script can't
+// move the page around on its own. A document scrolls itself.
+export function scrollToFrameOffset(iframe: HTMLIFrameElement, top: unknown): void {
+  if (typeof top !== "number" || !Number.isFinite(top)) return;
+  if (iframe.classList.contains("docframe") || root().activeElement !== iframe) return;
+  const marker = document.createElement("span");
+  marker.className = "surface-scroll-target";
+  marker.style.top = `${Math.min(Math.max(top, 0), iframe.offsetHeight)}px`;
+  iframe.parentElement?.append(marker);
+  marker.scrollIntoView({ block: "start" });
+  marker.remove();
+}
+
+const frameClass = (surface: { kind: SurfaceKind; document?: unknown }): string | undefined =>
+  surface.kind === "html" && surface.document === true
+    ? "docframe"
+    : SURFACE_FRAME_CLASSES[surface.kind];
 
 type FullscreenSurface = {
   src: string;
@@ -446,7 +474,7 @@ export function Card(props: { post: Post | ViewerPost; standalone?: boolean }) {
                     }}
                     sandbox="allow-scripts"
                     loading="lazy"
-                    class={SURFACE_FRAME_CLASSES[surface.kind]}
+                    class={frameClass(surface)}
                     title={surfaceTitle(i())}
                     src={surfaceSrc(i())}
                   ></iframe>

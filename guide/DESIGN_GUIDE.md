@@ -77,6 +77,7 @@ A **`Surface`** is one of:
 
 ```
 { "kind": "html", "html": "<p>...</p>" }
+{ "kind": "html", "html": "<!doctype html><html>...</html>" }   # a complete document (see HTML contract)
 { "kind": "markdown", "markdown": "## Plan\n\n1. ...\n2. ..." }
 { "kind": "mermaid", "mermaid": "graph TD; A[Start] --> B{Ok?}; B -->|yes| C; B -->|no| D" }
 { "kind": "diff", "patch": "<unified or git diff text>" }                          # preferred — compact
@@ -248,8 +249,9 @@ look. Reach for them when they fit; hand-roll freely when your idea is better
 served another way. The constraints keep it readable; what you draw inside them
 is yours.
 
-- Send a **body fragment only** — no `<!doctype>`, `<html>`, `<head>`, or `<body>`.
-  The server wraps your fragment in a themed, sandboxed document.
+- Send a **body fragment** — no `<!doctype>`, `<html>`, `<head>`, or `<body>`.
+  The server wraps your fragment in a themed, sandboxed document. (For a whole
+  page, see Complete documents below.)
 - The rendered column is roughly **720–800px wide**. Content sizes its own
   height automatically.
 - `<style>` and `<script>` tags are allowed. Scripts run inside a sandboxed
@@ -265,6 +267,27 @@ is yours.
     normal flow instead — `display: grid` on the container, `grid-area: 1 / 1` on
     each child: they overlap, but the container still sizes to the tallest child.
     (The `slides` kit does exactly this — reach for it before hand-rolling a deck.)
+
+### Complete documents
+
+When the page itself is the deliverable — a report, a design doc, a dashboard, a
+full-screen mockup — send a **complete HTML file** as the `html` surface: start it
+with `<!doctype html>` and sideshow serves it as written.
+
+- Your document owns its look. The theme variables, the built-in kit, and `kits`
+  below are not added, so bring your own styles and handle dark mode yourself with
+  `prefers-color-scheme`.
+- It scrolls inside its own frame, so `position: sticky` and `fixed`, `100vh`
+  sections, and in-page `#links` work, and there is no height limit. The sizing
+  rules above don't apply.
+- The sandbox and CDN allowlist are the same, and so are `sendPrompt`, `openLink`,
+  and `copyToClipboard`. Keep the page in one file: inline the CSS and JS, and
+  upload images (see Uploads).
+- To opt out, set `"document": false` on the surface; it is then wrapped like a
+  fragment.
+
+For one diagram or a quick sketch, send a fragment. It is smaller and matches the
+user's theme.
 
 ## Built-in kit — a head start, not a straitjacket
 

@@ -160,6 +160,10 @@ const SVG_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidde
 // parent can size the sandboxed (opaque-origin) iframe. copyToClipboard posts
 // to the parent (trusted origin) which has clipboard API access; the sandbox
 // itself is opaque-origin so navigator.clipboard is unavailable there.
+// In-page links: the browser scrolls a frame that scrolls itself, unless a <base>
+// (rich surfaces) points the fragment at another URL. Most surfaces are as tall as
+// their content, though, so the viewer has to do the scrolling; scroll-to tells it
+// where the target sits.
 // Exported so the resize-guard regression test can run the exact shipped script
 // in a vm, instead of scraping it back out of rendered HTML.
 export const BRIDGE_JS = `
@@ -174,7 +178,20 @@ window.copyToClipboard = function (text) {
 };
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-  if (a && /^https?:/.test(a.href)) { e.preventDefault(); window.openLink(a.href); }
+  if (!a) return;
+  var ref = a.getAttribute('href');
+  if (ref.charAt(0) === '#') {
+    if (a.href.split('#')[0] !== location.href.split('#')[0]) e.preventDefault();
+    var name = ref.slice(1);
+    try { name = decodeURIComponent(name); } catch (err) {}
+    var target = document.getElementById(name) || document.getElementsByName(name)[0];
+    if (target || !name || name === 'top') {
+      var top = target ? target.getBoundingClientRect().top + window.scrollY : 0;
+      parent.postMessage({ __sideshow: true, type: 'scroll-to', top: top }, '*');
+    }
+    return;
+  }
+  if (/^https?:/.test(a.href)) { e.preventDefault(); window.openLink(a.href); }
 });
 // Cmd+Option+Up/Down switches sessions in the sidebar, but keydowns fire in
 // whichever document holds focus — once the user clicks into a surface, this
@@ -532,6 +549,17 @@ try {
 </body>
 </html>`;
 }
+
+// Response CSP for a complete HTML document. It has to travel as a header: the
+// markup is served as written, so there is no wrapper to carry a <meta> policy.
+// Same sources as a fragment, plus the sandbox every surface response carries.
+export const documentCsp = (origin: string): string => `sandbox allow-scripts; ${buildCsp(origin)}`;
+
+// A complete HTML document, untouched except for the bridge appended at the end.
+// The parser moves a trailing script into <body>, so nothing has to be spliced
+// into markup we didn't write.
+export const renderHtmlDocument = (html: string): string =>
+  `${html}\n<script>${BRIDGE_JS}</script>\n`;
 
 export function renderHtmlPage(doc: {
   title: string;

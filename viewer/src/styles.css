@@ -1185,6 +1185,17 @@ iframe {
   border-top: 0.5px solid var(--border);
   background: transparent;
 }
+/* A complete HTML document: a fixed window onto a page that scrolls itself. The
+   white canvas is what a browser gives a page that sets no background. */
+iframe.docframe {
+  height: min(80vh, 900px);
+  background: #fff;
+}
+/* Momentary scroll anchor for in-page links (scrollToFrameOffset). */
+.surface-scroll-target {
+  position: absolute;
+  scroll-margin-top: 16px;
+}
 .surface-fullscreen-backdrop {
   position: fixed;
   inset: 0;
