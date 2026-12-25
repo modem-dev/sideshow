@@ -2779,12 +2779,7 @@ iframe.docframe {
     display: block;
     margin-bottom: 5px;
     font-family:
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 10px;
     font-weight: 700;
     line-height: 1;

@@ -107,19 +107,19 @@
     "hono": "^4.13.1",
     "markdown-it": "^14.2.0",
     "shiki": "^4.2.0",
-    "zod": "^3.24.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
     "@cloudflare/workers-types": "^5.20260810.1",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.66.1",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^25.9.3",
     "@vitest/coverage-v8": "^4.1.10",
     "c8": "^12.0.0",
     "jsdom": "^27.4.0",
     "lint-staged": "^17.0.7",
-    "oxfmt": "^0.54.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.69.0",
     "simple-git-hooks": "^2.13.1",
     "solid-js": "^1.9.13",
@@ -131,6 +131,9 @@
     "wrangler": "^4.120.0"
   },
   "overrides": {
+    "babel-plugin-jsx-dom-expressions": {
+      "parse5": "^8.1.1"
+    },
     "esbuild": "^0.28.1",
     "sharp": "^0.35.2",
     "undici": "^7.29.0",

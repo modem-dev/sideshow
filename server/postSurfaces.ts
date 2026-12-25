@@ -45,11 +45,7 @@ const MERMAID_PARSE_NEXT_STEPS = [
   "Reduce the diagram to a minimal valid form, then add statements back until the failing line is isolated.",
 ];
 
-const requiredString = (name: string) =>
-  z.string({
-    required_error: `requires string "${name}"`,
-    invalid_type_error: `requires string "${name}"`,
-  });
+const requiredString = (name: string) => z.string({ error: `requires string "${name}"` });
 const optionalLooseString = z.preprocess(
   (v) => (typeof v === "string" ? v : undefined),
   z.string().optional(),
@@ -65,14 +61,8 @@ const optionalLooseNumber = z.preprocess(
 
 const strictDiffFile = z.object({
   filename: requiredString("filename"),
-  before: z.string({
-    required_error: 'requires string "before" and "after"',
-    invalid_type_error: 'requires string "before" and "after"',
-  }),
-  after: z.string({
-    required_error: 'requires string "before" and "after"',
-    invalid_type_error: 'requires string "before" and "after"',
-  }),
+  before: z.string({ error: 'requires string "before" and "after"' }),
+  after: z.string({ error: 'requires string "before" and "after"' }),
   language: z.string().optional(),
 });
 
@@ -103,7 +93,7 @@ const looseTraceStep = z.object({
   ts: optionalLooseString,
 });
 
-const filteredArray = <T>(schema: z.ZodType<T, z.ZodTypeDef, any>) =>
+const filteredArray = <T>(schema: z.ZodType<T, any>) =>
   z.preprocess((raw) => {
     if (!Array.isArray(raw)) return raw;
     return raw.flatMap((item) => {
@@ -115,9 +105,9 @@ const filteredArray = <T>(schema: z.ZodType<T, z.ZodTypeDef, any>) =>
 // `kits` opts an html surface into style/behavior bundles (kits.ts). Strict mode
 // rejects an unknown id with the valid set, so a CLI/REST typo is a clean 400;
 // loose mode filters unknown ids out rather than dropping the whole surface.
-const strictKitId = z.string().refine(isKnownKit, (id) => ({
-  message: `unknown kit "${id}" — known: ${KIT_IDS.join(", ")}`,
-}));
+const strictKitId = z.string().refine(isKnownKit, {
+  error: (issue) => `unknown kit "${issue.input}" — known: ${KIT_IDS.join(", ")}`,
+});
 // A complete HTML document is flagged as it is written, on every tier, so agents
 // just send the file. An explicit `document` wins. Asking for kits means the agent
 // wants sideshow's wrapper, so it opts out of detection.
@@ -309,7 +299,7 @@ const strictSurfaceSchemas = {
   terminal: strictTerminalSurface,
   json: strictJsonSurface,
   code: strictCodeSurface,
-} satisfies Record<SurfaceKind, z.ZodType<Surface, z.ZodTypeDef, any>>;
+} satisfies Record<SurfaceKind, z.ZodType<Surface, any>>;
 
 // Runtime surface parser shared by REST and MCP. REST uses strict mode to
 // reject malformed input before it reaches storage; MCP uses tolerant mode so
@@ -517,7 +507,7 @@ async function parseStrictSurface(
     : { surface: parsed.data, errors: [] };
 }
 
-function schemaForKind(kind: unknown): z.ZodType<Surface, z.ZodTypeDef, any> | null {
+function schemaForKind(kind: unknown): z.ZodType<Surface, any> | null {
   return isSurfaceKind(kind) ? strictSurfaceSchemas[kind] : null;
 }
 
