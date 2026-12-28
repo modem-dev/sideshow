@@ -228,7 +228,7 @@ Testing notes:
   `SqlStorage`/`SqlStorageValue`/`SqlStorageCursor` are plain interfaces in
   `server/types.ts`; a real DO `SqlStorage` is structurally assignable, so no
   ambient Cloudflare globals are needed in the node program. `test/migration.
-test.ts` covers the JSON→SQLite import.
+  test.ts` covers the JSON→SQLite import.
 - `JsonFileStore` returns live objects that later mutate — capture fields
   before update calls when asserting against them.
 - The update-notes card is also a `.card`: scope post-card e2e selectors

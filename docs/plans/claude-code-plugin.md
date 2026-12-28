@@ -91,7 +91,7 @@ monitors are an `experimental.monitors` feature and may shift.
 - `marketplace.json` plugin sources: `github` (`owner/repo`), `url` (git URL), `git-subdir`,
   `npm`, relative paths (git-hosted marketplaces only).
 - **A plain HTTP server CAN host a static `marketplace.json`** (`/plugin marketplace add
-https://host/marketplace.json`) BUT relative plugin sources won't work there — the plugin
+  https://host/marketplace.json`) BUT relative plugin sources won't work there — the plugin
   itself must be `github`/`url`/`npm`. So serving the marketplace from the running sideshow
   server adds little for v1.
 - **No browser→CLI handoff exists** — no `claude://` deep link / protocol handler. "One-click"

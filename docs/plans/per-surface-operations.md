@@ -43,7 +43,7 @@ reorder.
 
 - **CLI** (`bin/sideshow.js`): `publish` builds surfaces via a hardcoded
   if-ladder (lines 824–862) in fixed order `html → markdown → mermaid → diff →
-terminal → json → code → image`, regardless of flag order. The flag parser is
+  terminal → json → code → image`, regardless of flag order. The flag parser is
   `node:util` `parseArgs` (line 8), which returns a name→value object and
   discards cross-flag ordering. `update` (lines 1070–1089) is content-only,
   single-surface only — it `PATCH`es `{title, content, kits}` and the server
@@ -136,7 +136,7 @@ reorders or concurrent edits.
 `publishSurface`/`reviseSurface` pattern):
 
 - Add `appendSurface(id, surface, pos?)`, `replaceSurface(id, target,
-surface|content)`, `removeSurface(id, target)`, `reorderSurfaces(id, order)`
+  surface|content)`, `removeSurface(id, target)`, `reorderSurfaces(id, order)`
   alongside existing `publishSurface`/`reviseSurface`.
 - Each validates the single surface via `validateSurfaces([surface])`, applies
   the mutation, bumps version, pushes history, broadcasts `post-updated` SSE
