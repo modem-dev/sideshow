@@ -201,15 +201,15 @@ the Worker entrypoint is exercised in `workerd` and browser behavior in Playwrig
 neither of which is folded into a misleading Node percentage. See
 [AGENTS.md](AGENTS.md) for the full architecture and rules.
 
-## Sponsor
+## Made by Modem
 
-Sponsored by [Modem](https://modem.dev?utm_source=github&utm_medium=oss&utm_campaign=oss_sideshow&utm_content=readme_footer).
+Sideshow comes from the team at [Modem](https://modem.ai?utm_source=github&utm_medium=oss&utm_campaign=oss_sideshow&utm_content=readme_footer), who also make [Hunk](https://hunk.dev), a terminal diff viewer for reviewing agent-written code. Modem turns customer conversations into work your team and its coding agents can act on.
 
-<a href="https://modem.dev?utm_source=github&utm_medium=oss&utm_campaign=oss_sideshow&utm_content=readme_footer">
+<a href="https://modem.ai?utm_source=github&utm_medium=oss&utm_campaign=oss_sideshow&utm_content=readme_footer">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://modem.dev/images/logo/svg/modem-combined-white.svg">
-    <source media="(prefers-color-scheme: light)" srcset="https://modem.dev/images/logo/svg/modem-combined-black.svg">
-    <img src="https://modem.dev/images/logo/svg/modem-combined-black.svg" alt="Modem" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="https://modem.ai/images/logo/svg/modem-combined-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://modem.ai/images/logo/svg/modem-combined-black.svg">
+    <img src="https://modem.ai/images/logo/svg/modem-combined-black.svg" alt="Modem" width="220">
   </picture>
 </a>
 
