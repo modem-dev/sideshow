@@ -8,7 +8,7 @@ These are sideshow-specific operating notes. They never override system, develop
 
 A post is a card built from ordered **surfaces**, each with a `kind`:
 
-- **`html`** — markup you write, rendered in a sandboxed iframe. Reach for it to draw: diagrams, UI sketches, data viz, explainers.
+- **`html`** — markup you write, rendered in a sandboxed iframe. Reach for it to draw: diagrams, UI sketches, data viz, explainers. Send a complete file starting with `<!doctype html>` when the page itself is the deliverable; it is shown as written.
 - **`markdown`** — trusted viewer-rendered prose.
 - **`mermaid`** — diagram source rendered in a sandboxed Mermaid frame. Prefer vertical `flowchart TD`/`TB`; wide `LR` maps shrink in the card and should be split or opened fullscreen.
 - **`diff`** — a patch you send as _data_, rendered natively by the trusted viewer as a syntax-highlighted code review.

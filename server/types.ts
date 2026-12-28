@@ -106,6 +106,26 @@ export interface HtmlSurface {
   // Opt-in style/behavior bundles (see kits.ts). The sandbox doc gets each
   // listed kit's CSS/JS injected after the base kit; omit for plain html.
   kits?: string[];
+  // The markup is a complete HTML document, served as written: no theme, base
+  // styles or kits, and it scrolls inside its own frame. Set when the surface is
+  // written (see isHtmlDocument), never inferred at render time, so posts stored
+  // before documents existed keep rendering exactly as they did.
+  document?: boolean;
+}
+
+// Whether markup is a whole HTML document (`<!doctype html>` or `<html>` first,
+// after any BOM, whitespace or comments) rather than a body fragment. A scan, not
+// a regex: skipping repeated comments with one backtracks badly on hostile input.
+export function isHtmlDocument(html: string): boolean {
+  let i = html.charCodeAt(0) === 0xfeff ? 1 : 0;
+  for (;;) {
+    while (i < html.length && /\s/.test(html[i])) i++;
+    if (!html.startsWith("<!--", i)) break;
+    const end = html.indexOf("-->", i + 4);
+    if (end < 0) return false;
+    i = end + 3;
+  }
+  return /^<(?:!doctype\s+html|html)[\s>]/i.test(html.slice(i, i + 32));
 }
 
 // A markdown surface is prose — explanations, plans, tradeoff write-ups. The
